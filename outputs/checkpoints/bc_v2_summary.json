@@ -1,0 +1,10 @@
+{
+  "training_time_s": 153.01004099845886,
+  "epochs": 100,
+  "best_val_mse": 0.003444549161222791,
+  "total_params": 1141411,
+  "real_env_avg_cum_reward": 222.49999999999886,
+  "real_env_total_laps": 8,
+  "real_env_episodes": 8,
+  "filter": "expert_only_episodes"
+}

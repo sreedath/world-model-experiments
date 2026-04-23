@@ -1,0 +1,8 @@
+{
+  "training_time_s": 886.188200712204,
+  "total_timesteps": 500000,
+  "total_episodes": 3908,
+  "final_avg_reward_dream": 10.47983799546957,
+  "real_env_avg_cum_reward": -482.5100000000022,
+  "real_env_total_laps": 0
+}

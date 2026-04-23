@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Live Inference - Session 4</title>
+  <link rel="stylesheet" href="/style.css">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.163.0/build/three.module.js"
+    }
+  }
+  </script>
+  <style>
+    #viewport { width: 100%; height: 480px; background: #000; border-radius: 8px; }
+    #fpv-canvas {
+      border: 2px solid #58a6ff; border-radius: 4px; image-rendering: pixelated;
+      width: 192px; height: 192px;
+    }
+    .live-row { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; }
+    .live-controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; padding: 12px; background: #161b22; border-radius: 6px; margin-bottom: 12px; }
+    .live-controls select, .live-controls button {
+      background: #21262d; border: 1px solid #30363d; color: #c9d1d9;
+      padding: 6px 12px; border-radius: 4px; font-size: 13px; cursor: pointer;
+    }
+    .live-controls button:hover { background: #30363d; }
+    .live-controls .status { padding: 4px 10px; border-radius: 12px; font-size: 12px; }
+    .status.connected { background: #0d4429; color: #3fb950; }
+    .status.disconnected { background: #3d1f1f; color: #f85149; }
+    .stat-row { display: flex; gap: 12px; }
+    .stat {
+      flex: 1; background: #0d1117; border: 1px solid #21262d; border-radius: 6px;
+      padding: 8px 12px; text-align: center;
+    }
+    .stat .label { font-size: 10px; color: #8b949e; text-transform: uppercase; }
+    .stat .val { font-family: 'JetBrains Mono', monospace; font-size: 16px; color: #79c0ff; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <header id="header">
+      <div id="title">
+        <h1>Session 4: Live Inference Demo</h1>
+        <span id="subtitle">Pick a policy from any iteration and watch it drive in real time</span>
+      </div>
+    </header>
+
+    <main>
+      <div class="live-controls">
+        <label>Policy:
+          <select id="policy-select"></select>
+        </label>
+        <button id="btn-connect">Connect</button>
+        <button id="btn-reset">Reset Car</button>
+        <button id="btn-cam">Switch Camera (C)</button>
+        <span id="cam-label" style="background:#0d4429; color:#3fb950; padding:3px 8px; border-radius:4px; font-size:11px; font-weight:600;">Third Person</span>
+        <span id="ws-status" class="status disconnected">Disconnected</span>
+        <span id="policy-info" style="color: #8b949e; font-size: 12px;"></span>
+      </div>
+
+      <div class="live-row">
+        <div>
+          <canvas id="viewport"></canvas>
+          <div class="stat-row" style="margin-top: 8px;">
+            <div class="stat"><div class="label">vx</div><div class="val" id="s-vx">0.00</div></div>
+            <div class="stat"><div class="label">vy</div><div class="val" id="s-vy">0.00</div></div>
+            <div class="stat"><div class="label">omega</div><div class="val" id="s-omega">0.00</div></div>
+            <div class="stat"><div class="label">checkpoints</div><div class="val" id="s-cp">0</div></div>
+            <div class="stat"><div class="label">laps</div><div class="val" id="s-laps">0</div></div>
+          </div>
+        </div>
+        <div style="text-align: center;">
+          <h3 style="margin-bottom: 8px; color: #8b949e;">FPV (sent to policy)</h3>
+          <canvas id="fpv-canvas" width="128" height="128"></canvas>
+          <div style="margin-top: 12px; font-size: 12px; color: #8b949e;">
+            128x128 dashcam image → policy → action
+          </div>
+          <div id="arch-panel" style="margin-top: 16px; text-align: left;">
+            <h3 style="color: #8b949e; font-size: 12px; text-transform: uppercase; margin-bottom: 6px;">Architecture</h3>
+            <div id="arch-content" style="font-size: 11px; color: #c9d1d9; line-height: 1.6;"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="model-arch-section" style="margin-top: 16px; background: #161b22; border: 1px solid #21262d; border-radius: 8px; padding: 16px;">
+        <h3 style="color: #8b949e; font-size: 13px; text-transform: uppercase; margin-bottom: 12px;">Model Architecture Diagram</h3>
+        <div id="arch-images" style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+          <div>
+            <img src="/plots/wm_architecture.png" alt="World Model Architecture"
+                 style="width: 100%; border-radius: 8px; background: #fff;" loading="lazy">
+            <span style="display: block; text-align: center; font-size: 11px; color: #8b949e; padding: 6px;">
+              VAE World Model (14.9M params) — used as feature extractor
+            </span>
+          </div>
+          <div>
+            <img src="/plots/ppo_architecture.png" alt="Policy Architecture"
+                 style="width: 100%; border-radius: 8px; background: #fff;" loading="lazy"
+                 onerror="this.style.display='none'">
+            <span style="display: block; text-align: center; font-size: 11px; color: #8b949e; padding: 6px;">
+              Policy Network — architecture depends on selected policy
+            </span>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+<script type="module">
+import * as THREE from 'three';
+
+// ==== Constants (matching Python env) ====
+const SQUARE_SIZE = 10, HALF = 5, STRIP_W = 0.5, FLOOR_SIZE = 60;
+const MAX_VX = 1.2, MAX_VY = 1.0, MAX_OMEGA = 1.8, ACCEL = 6.0;
+const SKY = 0x6b7a96, FLOOR_C = 0x474d5a;
+
+// 20 checkpoints
+const N_CHECKPOINTS = 20;
+const CHECKPOINT_RADIUS = 0.6;
+
+function trackPoint(progress) {
+  const p = ((progress % 4) + 4) % 4;
+  const h = HALF;
+  if (p < 1.0) return [-h + p * 2*h, h];
+  if (p < 2.0) return [h, h - (p-1) * 2*h];
+  if (p < 3.0) return [h - (p-2) * 2*h, -h];
+  return [-h, -h + (p-3) * 2*h];
+}
+const CHECKPOINTS = [];
+for (let i = 0; i < N_CHECKPOINTS; i++) {
+  CHECKPOINTS.push(trackPoint(i * 4.0 / N_CHECKPOINTS));
+}
+
+// ==== Scene ====
+const canvas = document.getElementById('viewport');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(SKY);
+scene.fog = new THREE.Fog(SKY, 30, 70);
+
+const fpvCam = new THREE.PerspectiveCamera(70, 1, 0.05, 60);
+const orbitCam = new THREE.PerspectiveCamera(50, 16/10, 0.1, 200);
+orbitCam.position.set(0, 18, 18);
+orbitCam.lookAt(0, 0, 0);
+const chaseCam = new THREE.PerspectiveCamera(60, 16/10, 0.1, 200);
+
+// Floor
+const floor = new THREE.Mesh(
+  new THREE.PlaneGeometry(FLOOR_SIZE, FLOOR_SIZE),
+  new THREE.MeshBasicMaterial({ color: FLOOR_C })
+);
+floor.rotation.x = -Math.PI / 2;
+scene.add(floor);
+
+// Tape (4 strips)
+const tapeMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+function addTape(cx, cz, w, h) {
+  const g = new THREE.PlaneGeometry(w, h);
+  const m = new THREE.Mesh(g, tapeMat);
+  m.rotation.x = -Math.PI / 2;
+  m.position.set(cx, 0.01, cz);
+  scene.add(m);
+}
+addTape(0, HALF, SQUARE_SIZE + STRIP_W, STRIP_W);
+addTape(0, -HALF, SQUARE_SIZE + STRIP_W, STRIP_W);
+addTape(-HALF, 0, STRIP_W, SQUARE_SIZE + STRIP_W);
+addTape(HALF, 0, STRIP_W, SQUARE_SIZE + STRIP_W);
+
+// 20 RED checkpoints
+const cpMat = new THREE.MeshBasicMaterial({ color: 0xff2733 });
+for (const [cx, cz] of CHECKPOINTS) {
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.04, 12), cpMat);
+  m.position.set(cx, 0.03, cz);
+  scene.add(m);
+}
+
+// Decor
+const crateMat = new THREE.MeshBasicMaterial({ color: 0x9c6a3a });
+const coneMat = new THREE.MeshBasicMaterial({ color: 0xee7a3a });
+const pillarMat = new THREE.MeshBasicMaterial({ color: 0x707888 });
+[[9,-2],[-9.5,4],[2,9.5],[-2.5,-10],[11,8.5],[-11.5,-8],[13,2.5]].forEach(([x,z]) => {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(0.7,0.7,0.7), crateMat);
+  m.position.set(x, 0.35, z); scene.add(m);
+});
+[[8.5,6],[-7.8,-7.5],[6.5,-9.5],[-6.5,9],[10,-5.5],[-10.5,1.5]].forEach(([x,z]) => {
+  const m = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.55, 10), coneMat);
+  m.position.set(x, 0.275, z); scene.add(m);
+});
+[[16,16],[-16,16],[16,-16],[-16,-16],[0,18],[0,-18]].forEach(([x,z]) => {
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 2.2, 12), pillarMat);
+  m.position.set(x, 1.1, z); scene.add(m);
+});
+
+// Mecanum car
+const carGroup = new THREE.Group();
+const chassis = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.06, 0.60),
+                                new THREE.MeshBasicMaterial({ color: 0x2a2a2a }));
+chassis.position.y = 0.16; carGroup.add(chassis);
+const plate = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.02, 0.50),
+                              new THREE.MeshBasicMaterial({ color: 0x3a3a4a }));
+plate.position.y = 0.20; carGroup.add(plate);
+const wheelMat = new THREE.MeshBasicMaterial({ color: 0x555555 });
+const wheelGeo = new THREE.CylinderGeometry(0.05, 0.05, 0.04, 8);
+[[-0.16, 0.10, 0.22], [0.16, 0.10, 0.22], [-0.16, 0.10, -0.22], [0.16, 0.10, -0.22]].forEach(([wx, wy, wz]) => {
+  const w = new THREE.Mesh(wheelGeo, wheelMat);
+  w.rotation.z = Math.PI / 2;
+  w.position.set(wx, wy, wz);
+  carGroup.add(w);
+  const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.05, 6),
+                              new THREE.MeshBasicMaterial({ color: 0xee7a3a }));
+  hub.rotation.z = Math.PI / 2;
+  hub.position.set(wx, wy, wz);
+  carGroup.add(hub);
+});
+const cam = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.04, 0.04),
+                            new THREE.MeshBasicMaterial({ color: 0x3388ff }));
+cam.position.set(0, 0.41, 0.28); carGroup.add(cam);
+const arrow = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.06, 4),
+                              new THREE.MeshBasicMaterial({ color: 0xff4444 }));
+arrow.rotation.x = -Math.PI / 2;
+arrow.position.set(0, 0.20, 0.34);
+carGroup.add(arrow);
+scene.add(carGroup);
+
+let activeCam = orbitCam;
+const camCycle = [orbitCam, chaseCam, fpvCam];
+const camNames = ['Top Down', 'Chase (Behind)', 'FPV Dashcam'];
+let camIdx = 0;
+
+function toggleCamera() {
+  camIdx = (camIdx + 1) % camCycle.length;
+  activeCam = camCycle[camIdx];
+  document.getElementById('cam-label').textContent = camNames[camIdx];
+}
+
+// ==== Car state ====
+let car = { x: -HALF, z: HALF, heading: Math.PI/2, vx: 0, vy: 0, omega: 0 };
+let serverAction = { vx: 0, vy: 0, omega: 0 };
+
+// Checkpoint tracking
+let cpsCollected = new Set();
+let totalLaps = 0;
+let lastCpIdx = -1;
+
+function resetCar() {
+  car = { x: -HALF, z: HALF, heading: Math.PI/2, vx: 0, vy: 0, omega: 0 };
+  cpsCollected = new Set();
+  totalLaps = 0;
+  lastCpIdx = -1;
+  document.getElementById('s-cp').textContent = '0';
+  document.getElementById('s-laps').textContent = '0';
+}
+
+function updateCar(dt) {
+  const blend = 1 - Math.exp(-ACCEL * dt);
+  car.vx += (serverAction.vx - car.vx) * blend;
+  car.vy += (serverAction.vy - car.vy) * blend;
+  car.omega += (serverAction.omega - car.omega) * blend;
+
+  if (Math.abs(car.vx) < 0.005) car.vx = 0;
+  if (Math.abs(car.vy) < 0.005) car.vy = 0;
+  if (Math.abs(car.omega) < 0.01) car.omega = 0;
+
+  const sH = Math.sin(car.heading), cH = Math.cos(car.heading);
+  car.x += (car.vx * sH - car.vy * cH) * dt;
+  car.z += (car.vx * cH + car.vy * sH) * dt;
+  car.heading -= car.omega * dt;
+
+  carGroup.position.set(car.x, 0, car.z);
+  carGroup.rotation.y = car.heading;
+
+  // Update FPV camera (dashcam on car)
+  const camLY = 0.41, camLZ = 0.34, lookY = 0.01, lookZ = 0.94;
+  const rotY = (v, h) => [v[0]*Math.cos(h) + v[2]*Math.sin(h), v[1], -v[0]*Math.sin(h) + v[2]*Math.cos(h)];
+  const eye = rotY([0, camLY, camLZ], car.heading);
+  const tgt = rotY([0, lookY, lookZ], car.heading);
+  fpvCam.position.set(car.x + eye[0], eye[1], car.z + eye[2]);
+  fpvCam.lookAt(car.x + tgt[0], tgt[1], car.z + tgt[2]);
+
+  // Update chase camera (behind and above the car)
+  const chaseDist = 2.5;   // distance behind car
+  const chaseHeight = 1.2; // height above car
+  const chaseBack = rotY([0, chaseHeight, -chaseDist], car.heading);
+  const chaseLook = rotY([0, 0.2, 1.5], car.heading);
+  chaseCam.position.set(car.x + chaseBack[0], chaseBack[1], car.z + chaseBack[2]);
+  chaseCam.lookAt(car.x + chaseLook[0], chaseLook[1], car.z + chaseLook[2]);
+
+  // Detect checkpoint crossings
+  let nearest = -1, minDist = Infinity;
+  for (let i = 0; i < CHECKPOINTS.length; i++) {
+    const [cx, cz] = CHECKPOINTS[i];
+    const d = Math.hypot(car.x - cx, car.z - cz);
+    if (d < minDist) { minDist = d; nearest = i; }
+  }
+  if (minDist < CHECKPOINT_RADIUS && nearest !== lastCpIdx) {
+    if (!cpsCollected.has(nearest)) {
+      cpsCollected.add(nearest);
+      if (cpsCollected.size >= 15) {  // 75% threshold like env
+        totalLaps++;
+        cpsCollected = new Set();
+      }
+    }
+    lastCpIdx = nearest;
+  }
+
+  document.getElementById('s-vx').textContent = car.vx.toFixed(2);
+  document.getElementById('s-vy').textContent = car.vy.toFixed(2);
+  document.getElementById('s-omega').textContent = car.omega.toFixed(2);
+  document.getElementById('s-cp').textContent = `${cpsCollected.size}/20`;
+  document.getElementById('s-laps').textContent = totalLaps;
+}
+
+// ==== FPV capture ====
+const fpvRT = new THREE.WebGLRenderTarget(128, 128);
+const fpvCanvas = document.getElementById('fpv-canvas');
+const fpvCtx = fpvCanvas.getContext('2d');
+const fpvPixels = new Uint8Array(128 * 128 * 4);
+
+function captureFPV() {
+  renderer.setRenderTarget(fpvRT);
+  renderer.render(scene, fpvCam);
+  renderer.setRenderTarget(null);
+  renderer.readRenderTargetPixels(fpvRT, 0, 0, 128, 128, fpvPixels);
+  const imgData = fpvCtx.createImageData(128, 128);
+  for (let y = 0; y < 128; y++) {
+    for (let x = 0; x < 128; x++) {
+      const s = ((127 - y) * 128 + x) * 4;
+      const d = (y * 128 + x) * 4;
+      imgData.data[d] = fpvPixels[s];
+      imgData.data[d+1] = fpvPixels[s+1];
+      imgData.data[d+2] = fpvPixels[s+2];
+      imgData.data[d+3] = 255;
+    }
+  }
+  fpvCtx.putImageData(imgData, 0, 0);
+}
+
+// ==== Animation ====
+let lastT = 0;
+function animate(t) {
+  requestAnimationFrame(animate);
+  const dt = Math.min((t - lastT) / 1000, 0.1) || 0.016;
+  lastT = t;
+  updateCar(dt);
+  captureFPV();
+  renderer.setRenderTarget(null);
+  renderer.render(scene, activeCam);
+}
+animate(0);
+
+// ==== WebSocket inference ====
+// Auto-pick backend: same-origin when served from localhost, Railway otherwise.
+const IS_LOCAL = ['localhost', '127.0.0.1', '0.0.0.0'].includes(window.location.hostname);
+const API_BASE = IS_LOCAL
+  ? `${window.location.protocol}//${window.location.host}`
+  : 'https://session4-inference-production.up.railway.app';
+const WS_URL = IS_LOCAL
+  ? `${window.location.protocol === 'https:' ? 'wss:' : 'ws:'}//${window.location.host}/ws`
+  : 'wss://session4-inference-production.up.railway.app/ws';
+console.log(`[inference] ${IS_LOCAL ? 'LOCAL' : 'REMOTE'} backend: ${API_BASE}`);
+let ws = null;
+let sendInterval = null;
+
+async function loadPolicies() {
+  const r = await fetch(`${API_BASE}/api/policies`);
+  const data = await r.json();
+  const sel = document.getElementById('policy-select');
+  sel.innerHTML = data.policies.map(p =>
+    `<option value="${p.name}">${p.label}</option>`
+  ).join('');
+  // Default to bc_v4 (best)
+  if (data.policies.find(p => p.name === 'bc_v4')) {
+    sel.value = 'bc_v4';
+  }
+  updatePolicyInfo();
+  sel.addEventListener('change', updatePolicyInfo);
+}
+const archDescriptions = {
+  "ppo": "<b>Iter 1: PPO in Dream</b><br>Image → WM Encoder → z[256] → SB3 MlpPolicy → action<br><span style='color:#f85149'>Uses world model encoder + transition + reward head (reward hacking, 0 laps)</span>",
+  "bc": "<b>Iter 2: Basic BC</b><br>Image → CNN(3→32→64→64) → FC(512→64→3) → action<br><span style='color:#8b949e'>Direct pixel-to-action, no world model</span>",
+  "bc_v2": "<b>Iter 3: Expert-only BC</b><br>Same CNN, trained on filtered expert episodes only",
+  "bc_v3": "<b>Iter 5: Speed 1.4x BC</b><br>Same CNN, expert data with vx boosted 1.4x",
+  "bc_v4": "<b>Iter 6: Max Speed BC</b><br>Same CNN, vx=MAX_VX always, omega×1.5",
+  "bc_v5": "<b>Iter 7: Adaptive Speed</b><br>Same CNN, slow at corners, fast on straights",
+  "bc_v6": "<b>Iter 8: Bigger Net</b><br>CNN(3→32→64→128→128) + FC(2048→512→128→3) + dropout",
+  "iter10_latent_bc": "<b>Iter 10: Latent BC (USES WORLD MODEL)</b><br>Image → <span style='color:#58a6ff'>WM Encoder → z[256]</span> → MLP(256→256→128→64→3) → action<br><span style='color:#3fb950'>World model encoder provides visual features, 39 laps</span>",
+  "iter14_zpos_bc": "<b>Iter 14: Z+Pos BC (BEST, USES WORLD MODEL)</b><br>Image → <span style='color:#58a6ff'>WM Encoder → z[256]</span> + <span style='color:#da70d6'>WM Position Head → (x,z,heading)[3]</span><br>→ MLP(259→256→128→64→3) → action<br><span style='color:#3fb950'>World model encoder + position head, 40 LAPS, +1524 reward</span>",
+};
+
+function updatePolicyInfo() {
+  const sel = document.getElementById('policy-select');
+  const opt = sel.selectedOptions[0];
+  document.getElementById('policy-info').textContent = `Selected: ${opt.text}`;
+  const desc = archDescriptions[sel.value] || "";
+  document.getElementById('arch-content').innerHTML = desc;
+}
+loadPolicies();
+
+document.getElementById('btn-connect').addEventListener('click', () => {
+  if (ws && ws.readyState === WebSocket.OPEN) {
+    ws.close();
+    return;
+  }
+  ws = new WebSocket(WS_URL);
+  ws.onopen = () => {
+    document.getElementById('ws-status').textContent = 'Connected';
+    document.getElementById('ws-status').className = 'status connected';
+    document.getElementById('btn-connect').textContent = 'Disconnect';
+    sendInterval = setInterval(sendFrame, 100);
+  };
+  ws.onmessage = e => {
+    const d = JSON.parse(e.data);
+    if (d.error) console.error(d.error);
+    else serverAction = { vx: d.vx || 0, vy: d.vy || 0, omega: d.omega || 0 };
+  };
+  ws.onclose = () => {
+    document.getElementById('ws-status').textContent = 'Disconnected';
+    document.getElementById('ws-status').className = 'status disconnected';
+    document.getElementById('btn-connect').textContent = 'Connect';
+    if (sendInterval) clearInterval(sendInterval);
+    serverAction = { vx: 0, vy: 0, omega: 0 };
+  };
+});
+
+function sendFrame() {
+  if (!ws || ws.readyState !== WebSocket.OPEN) return;
+  const policy = document.getElementById('policy-select').value;
+  const dataUrl = fpvCanvas.toDataURL('image/jpeg', 0.85);
+  const b64 = dataUrl.split(',')[1];
+  ws.send(JSON.stringify({ policy, image: b64 }));
+}
+
+document.getElementById('btn-reset').addEventListener('click', resetCar);
+document.getElementById('btn-cam').addEventListener('click', toggleCamera);
+document.addEventListener('keydown', e => {
+  if (e.key === 'c' || e.key === 'C') toggleCamera();
+});
+
+function onResize() {
+  const w = canvas.parentElement.clientWidth;
+  const h = 480;
+  renderer.setSize(w, h);
+  orbitCam.aspect = w / h;
+  orbitCam.updateProjectionMatrix();
+  chaseCam.aspect = w / h;
+  chaseCam.updateProjectionMatrix();
+  fpvCam.aspect = w / h;
+  fpvCam.updateProjectionMatrix();
+}
+window.addEventListener('resize', onResize);
+onResize();
+</script>
+</body>
+</html>

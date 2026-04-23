@@ -1,0 +1,11 @@
+torch>=2.0
+numpy>=1.24
+moderngl>=5.10
+Pillow>=10.0
+stable-baselines3>=2.3
+gymnasium>=0.29
+fastapi>=0.104
+uvicorn>=0.24
+websockets>=12.0
+python-multipart>=0.0.6
+matplotlib>=3.7

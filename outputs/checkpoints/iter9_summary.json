@@ -1,0 +1,9 @@
+{
+  "approach": "PPO in dream env with position-head-based analytic reward",
+  "real_env_avg_cum_reward": -230.0500000000008,
+  "real_env_total_laps": 0,
+  "real_env_episodes": 5,
+  "training_time_s": 802.1963953971863,
+  "total_timesteps": 500000,
+  "n_episodes_dream": 7816
+}

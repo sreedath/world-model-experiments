@@ -1,0 +1,10 @@
+{
+  "training_time_s": 85.4038782119751,
+  "epochs_completed": 45,
+  "best_val_mse": 0.005707922737153575,
+  "total_params": 1375587,
+  "real_env_avg_cum_reward": 1528.0000000000528,
+  "real_env_total_laps": 40,
+  "real_env_episodes": 5,
+  "architecture": "Bigger CNN with dropout + early stopping"
+}

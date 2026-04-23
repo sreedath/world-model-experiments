@@ -1,0 +1,11 @@
+{
+  "training_time_s": 131.01329040527344,
+  "epochs": 80,
+  "best_val_mse": 0.005786859450142258,
+  "total_params": 1141411,
+  "real_env_avg_cum_reward": 1522.0000000000528,
+  "real_env_total_laps": 40,
+  "real_env_episodes": 5,
+  "vx_set_to_max": true,
+  "omega_boost": 1.5
+}

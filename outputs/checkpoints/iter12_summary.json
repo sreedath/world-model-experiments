@@ -1,0 +1,8 @@
+{
+  "approach": "Lookahead BC: encoder -> z + 5-step transition + position -> MLP -> action",
+  "real_env_avg_cum_reward": 1076.8000000000447,
+  "real_env_total_laps": 32,
+  "real_env_episodes": 5,
+  "training_time_s": 60.909903049468994,
+  "best_val_mse": 0.005849959383819001
+}

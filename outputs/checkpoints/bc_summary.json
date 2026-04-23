@@ -1,0 +1,9 @@
+{
+  "training_time_s": 89.60291767120361,
+  "epochs": 50,
+  "best_val_mse": 0.041619947110337396,
+  "total_params": 1141411,
+  "real_env_avg_cum_reward": 219.99999999999892,
+  "real_env_total_laps": 5,
+  "real_env_episodes": 5
+}

@@ -1,0 +1,40 @@
+{
+  "n_episodes": 5,
+  "max_steps": 2000,
+  "avg_cum_reward": 770.0000000000214,
+  "avg_laps": 4.0,
+  "max_laps": 4,
+  "total_laps": 20,
+  "per_episode": [
+    {
+      "ep": 0,
+      "cum_reward": 770.0000000000213,
+      "laps": 4,
+      "steps": 2000
+    },
+    {
+      "ep": 1,
+      "cum_reward": 770.0000000000211,
+      "laps": 4,
+      "steps": 2000
+    },
+    {
+      "ep": 2,
+      "cum_reward": 770.0000000000216,
+      "laps": 4,
+      "steps": 2000
+    },
+    {
+      "ep": 3,
+      "cum_reward": 770.0000000000218,
+      "laps": 4,
+      "steps": 2000
+    },
+    {
+      "ep": 4,
+      "cum_reward": 770.0000000000215,
+      "laps": 4,
+      "steps": 2000
+    }
+  ]
+}

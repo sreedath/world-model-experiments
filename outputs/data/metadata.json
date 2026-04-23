@@ -1,0 +1,43 @@
+{
+  "n_episodes": 200,
+  "steps_per_episode": 1200,
+  "n_transitions": 240000,
+  "strategy_counts": {
+    "expert": 110,
+    "noisy": 50,
+    "random": 40
+  },
+  "total_laps": 320,
+  "reward_mean": 0.11033748835325241,
+  "reward_std": 2.741447925567627,
+  "reward_min": -6.050000190734863,
+  "reward_max": 59.95000076293945,
+  "per_strategy_reward_mean": {
+    "expert": 448.090909090901,
+    "noisy": 432.1999999999923,
+    "random": -1110.4749999999772
+  },
+  "checkpoint_visit_counts": [
+    326,
+    320,
+    327,
+    323,
+    329,
+    322,
+    323,
+    328,
+    323,
+    324,
+    325,
+    322,
+    323,
+    323,
+    320,
+    321,
+    323,
+    322,
+    324,
+    329
+  ],
+  "elapsed_s": 94.80797481536865
+}

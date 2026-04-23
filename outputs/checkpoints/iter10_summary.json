@@ -1,0 +1,8 @@
+{
+  "approach": "Latent BC: image -> WM encoder -> z -> MLP -> action",
+  "real_env_avg_cum_reward": 1504.2000000000523,
+  "real_env_total_laps": 39,
+  "real_env_episodes": 5,
+  "training_time_s": 63.071624994277954,
+  "best_val_mse": 0.005916892453617612
+}

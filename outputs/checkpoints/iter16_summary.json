@@ -1,0 +1,9 @@
+{
+  "approach": "MPC: BC prior + sample 64 sequences of 8 actions, evaluate using POSITION-HEAD-based reward, pick best",
+  "real_env_avg_cum_reward": 1164.6000000000445,
+  "real_env_total_laps": 31,
+  "real_env_episodes": 5,
+  "horizon": 8,
+  "n_samples": 64,
+  "sigma": 0.3
+}

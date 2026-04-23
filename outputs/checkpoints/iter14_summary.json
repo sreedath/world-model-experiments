@@ -1,0 +1,8 @@
+{
+  "approach": "BC with z (256) + predicted position (3) -> MLP -> action",
+  "real_env_avg_cum_reward": 1524.0000000000528,
+  "real_env_total_laps": 40,
+  "real_env_episodes": 5,
+  "training_time_s": 61.12369155883789,
+  "best_val_mse": 0.005862899848292919
+}

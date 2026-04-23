@@ -1,0 +1,8 @@
+{
+  "approach": "Position-only BC: WM encoder + position head -> tiny MLP",
+  "real_env_avg_cum_reward": -1888.7999999999422,
+  "real_env_total_laps": 0,
+  "real_env_episodes": 5,
+  "training_time_s": 97.44862389564514,
+  "best_val_mse": 0.016692140960673753
+}

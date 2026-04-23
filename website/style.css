@@ -1,0 +1,103 @@
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background: #0d1117;
+  color: #c9d1d9;
+  overflow-x: hidden;
+}
+
+#app { max-width: 1400px; margin: 0 auto; padding: 16px; }
+
+#header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 12px 0; border-bottom: 1px solid #21262d; margin-bottom: 16px;
+  flex-wrap: wrap; gap: 12px;
+}
+
+#title h1 { font-size: 20px; font-weight: 600; color: #f0f6fc; }
+#subtitle { font-size: 13px; color: #8b949e; }
+
+#tabs { display: flex; gap: 4px; flex-wrap: wrap; }
+.tab {
+  background: transparent; border: 1px solid #30363d; color: #8b949e;
+  padding: 8px 16px; border-radius: 6px; cursor: pointer; font-size: 13px;
+  transition: all 0.15s;
+}
+.tab:hover { color: #f0f6fc; border-color: #484f58; }
+.tab.active { background: #21262d; color: #f0f6fc; border-color: #484f58; }
+
+.tab-content { display: none; }
+.tab-content.active { display: block; }
+
+h2 { font-size: 18px; margin-bottom: 16px; color: #f0f6fc; }
+h3 { font-size: 14px; color: #8b949e; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 10px; }
+
+.panel {
+  background: #161b22; border: 1px solid #21262d; border-radius: 8px;
+  padding: 20px; margin-bottom: 16px;
+}
+
+.hint { font-size: 12px; color: #8b949e; margin-bottom: 12px; }
+.empty { color: #8b949e; font-style: italic; padding: 20px; text-align: center; }
+
+.metadata-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 8px;
+}
+
+.meta-item {
+  display: flex; justify-content: space-between; align-items: center;
+  background: #0d1117; border: 1px solid #21262d; border-radius: 6px;
+  padding: 8px 12px;
+}
+
+.meta-key { color: #8b949e; font-size: 12px; }
+.meta-val {
+  font-family: 'JetBrains Mono', 'Menlo', monospace;
+  font-size: 13px; color: #79c0ff; font-weight: 600;
+}
+
+#plots-gallery {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+  gap: 12px;
+}
+
+.plot-card {
+  background: #0d1117; border: 1px solid #21262d; border-radius: 6px; overflow: hidden;
+}
+.plot-card img { width: 100%; display: block; background: #fff; }
+.plot-card .plot-name {
+  display: block; padding: 8px 12px; font-size: 12px; color: #8b949e;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+#video-filters {
+  display: flex; gap: 4px; margin-bottom: 12px;
+}
+
+.filter {
+  background: transparent; border: 1px solid #30363d; color: #8b949e;
+  padding: 4px 12px; border-radius: 4px; cursor: pointer; font-size: 12px;
+}
+.filter:hover { color: #f0f6fc; }
+.filter.active { background: #21262d; color: #f0f6fc; border-color: #484f58; }
+
+#video-gallery {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 12px;
+}
+
+.video-card {
+  background: #161b22; border: 1px solid #21262d; border-radius: 6px; overflow: hidden;
+  transition: border-color 0.15s;
+}
+.video-card:hover { border-color: #484f58; }
+.video-card img { width: 100%; display: block; background: #0d1117; }
+
+.video-info {
+  padding: 8px 12px; display: flex; justify-content: space-between;
+}
+
+.video-name { font-size: 12px; font-family: 'JetBrains Mono', monospace; color: #c9d1d9; }
+.video-size { font-size: 11px; color: #8b949e; }

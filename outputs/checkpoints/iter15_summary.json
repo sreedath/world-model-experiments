@@ -1,0 +1,9 @@
+{
+  "approach": "MPC: BC prior + sample K=64 sequences of H=8 actions, evaluate in world model, pick best",
+  "real_env_avg_cum_reward": 924.2000000000229,
+  "real_env_total_laps": 29,
+  "real_env_episodes": 5,
+  "horizon": 8,
+  "n_samples": 64,
+  "sigma": 0.3
+}

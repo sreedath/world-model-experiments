@@ -1,0 +1,8 @@
+{
+  "approach": "PPO MlpPolicy with forward-bias init, fine-tuned in dream env",
+  "real_env_avg_cum_reward": -2043.9999999999404,
+  "real_env_total_laps": 0,
+  "real_env_episodes": 5,
+  "training_time_s": 295.8455924987793,
+  "n_episodes_dream": 3128
+}
